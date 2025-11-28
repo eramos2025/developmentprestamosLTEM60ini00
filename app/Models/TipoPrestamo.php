@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Carbon\Carbon;
 
 class TipoPrestamo extends Model
@@ -64,7 +65,7 @@ class TipoPrestamo extends Model
         return $this->tasa_mensual . '%';
     }
 
-    // Scopes
+    // Scopes Tipo Prestamo
     public function scopeActivos($query)
     {
         return $query->whereHas('prestamos', function ($q) {
@@ -110,44 +111,44 @@ class TipoPrestamo extends Model
         }
     }
 
-private function calcularFechaPago($fechaInicio, $numeroCuota, $frecuencia)
-{
+    private function calcularFechaPago($fechaInicio, $numeroCuota, $frecuencia)
+    {
 
-        // Convertir a Carbon si es string
-    if (is_string($fechaInicio)) {
-        $fechaInicio = Carbon::parse($fechaInicio);
-    }
+            // Convertir a Carbon si es string
+        if (is_string($fechaInicio)) {
+            $fechaInicio = Carbon::parse($fechaInicio);
+        }
 
-    switch (strtolower($frecuencia)) {
-        case 'diario':
-            return $fechaInicio->copy()->addDays($numeroCuota);
-            
-        case 'semanal':
-            return $fechaInicio->copy()->addWeeks($numeroCuota);
-            
-        case 'quincenal':
-            return $fechaInicio->copy()->addWeeks($numeroCuota * 2);
-            
-        case 'mensual':
-            return $fechaInicio->copy()->addMonths($numeroCuota);
-            
-        case 'bimestral':
-            return $fechaInicio->copy()->addMonths($numeroCuota * 2);
-            
-        case 'trimestral':
-            return $fechaInicio->copy()->addMonths($numeroCuota * 3);
-            
-        case 'semestral':
-            return $fechaInicio->copy()->addMonths($numeroCuota * 6);
-            
-        case 'anual':
-            return $fechaInicio->copy()->addYears($numeroCuota);
-            
-        default:
-            // Por defecto mensual
-            return $fechaInicio->copy()->addMonths($numeroCuota);
+        switch (strtolower($frecuencia)) {
+            case 'diario':
+                return $fechaInicio->copy()->addDays($numeroCuota);
+                
+            case 'semanal':
+                return $fechaInicio->copy()->addWeeks($numeroCuota);
+                
+            case 'quincenal':
+                return $fechaInicio->copy()->addWeeks($numeroCuota * 2);
+                
+            case 'mensual':
+                return $fechaInicio->copy()->addMonths($numeroCuota);
+                
+            case 'bimestral':
+                return $fechaInicio->copy()->addMonths($numeroCuota * 2);
+                
+            case 'trimestral':
+                return $fechaInicio->copy()->addMonths($numeroCuota * 3);
+                
+            case 'semestral':
+                return $fechaInicio->copy()->addMonths($numeroCuota * 6);
+                
+            case 'anual':
+                return $fechaInicio->copy()->addYears($numeroCuota);
+                
+            default:
+                // Por defecto mensual
+                return $fechaInicio->copy()->addMonths($numeroCuota);
+        }
     }
-}
 
     /**
      * Calcula la cuota fija según el método francés
@@ -201,10 +202,23 @@ private function calcularFechaPago($fechaInicio, $numeroCuota, $frecuencia)
         return $montoPrestamo + $interes + $this->cargo_admin + $this->gastos + $this->comision;
     }
 
+    public function calcularGananciaTotal($montoPrestamo, $nroCuotas = null, $tipoPrestamo, $frecuenciaPago = 'mensual', $tasaInteres = null,$tasaGanancia=0)
+    {
+        $interes = $this->calcularTotalInteres($montoPrestamo, $nroCuotas,$tipoPrestamo, $frecuenciaPago, $tasaInteres);
+        return ($interes * $tasaGanancia) + $this->cargo_admin + $this->gastos + $this->comision;
+    }
+
+    public function calcularResidualTotal($montoPrestamo, $nroCuotas = null, $tipoPrestamo, $frecuenciaPago = 'mensual', $tasaInteres = null,$tasaResidual=0)
+    {
+        $interes = $this->calcularTotalInteres($montoPrestamo, $nroCuotas,$tipoPrestamo, $frecuenciaPago, $tasaInteres);
+        return ($interes * $tasaResidual) + $this->cargo_admin + $this->gastos + $this->comision;
+    }
+
+
     /**
      * Genera la tabla de amortización
      */
-    public function generarTablaAmortizacion($fechaDesembolso, $montoPrestamo, $nroCuotas = null, $tipoPrestamo, $frecuenciaPago = 'mensual', $tasaInteres = null)
+    public function generarTablaAmortizacion($fechaDesembolso, $montoPrestamo, $nroCuotas = null, $tipoPrestamo, $frecuenciaPago = 'mensual', $tasaInteres = null,$tasaGanancia=0,$tasaResidual=0)
     {
         $cuotas = $nroCuotas ?? $this->nro_total_cuotas;
         $tasaPeriodo = $this->calcularTasaAjustada($frecuenciaPago, $tasaInteres );
@@ -226,6 +240,9 @@ private function calcularFechaPago($fechaInicio, $numeroCuota, $frecuencia)
                 $interes = $saldoCapital * $tasaPeriodo;
                 $amortizacion = $cuotaFija - $interes;
                 $saldoCapital -= $amortizacion;
+                // Nuevo ganancia y residual
+                $ganancia = $cuotaFija * ($tasaGanancia/100);
+                $residual = $cuotaFija * ($tasaResidual/100);
 
                 // Ajuste de la última cuota por redondeo
                 if ($i == $cuotas && $saldoCapital != 0) {
@@ -241,6 +258,8 @@ private function calcularFechaPago($fechaInicio, $numeroCuota, $frecuencia)
                     'fecha_pago' => $fechaPago->format('d/m/Y'),
                     'cuota' => round($cuotaFija, 2),
                     'interes' => round($interes, 2),
+                    'ganancia' => round($ganancia, 2),
+                    'residual' => round($residual, 2),
                     'amortizacion' => round($amortizacion, 2),
                     //'saldo_capital' => round(max(0, $saldoCapital), 2),
                     'saldo_inicial' => round(max(0, $saldoCapital), 2),
@@ -251,6 +270,7 @@ private function calcularFechaPago($fechaInicio, $numeroCuota, $frecuencia)
 
             // Método Americano
             $interesPeriodo = $montoPrestamo * $tasaPeriodo;
+
 
             for ($i = 1; $i <= $cuotas; $i++) {
                 if ($i < $cuotas) {
@@ -263,6 +283,8 @@ private function calcularFechaPago($fechaInicio, $numeroCuota, $frecuencia)
                         'fecha_pago' => $fechaPago->format('d/m/Y'),
                         'cuota' => round($interesPeriodo, 2),
                         'interes' => round($interesPeriodo, 2),
+                        'ganancia' => round($interesPeriodo * ($tasaGanancia/100), 2),
+                        'residual' => round($interesPeriodo * ($tasaResidual/100), 2),
                         'amortizacion' => 0,
                         'saldo_inicial' => $montoPrestamo,
                     ];
@@ -275,6 +297,8 @@ private function calcularFechaPago($fechaInicio, $numeroCuota, $frecuencia)
                         'fecha_pago' => $fechaPago->format('d/m/Y'),
                         'cuota' => round($montoPrestamo + $interesPeriodo, 2),
                         'interes' => round($interesPeriodo, 2),
+                        'ganancia' => round(($montoPrestamo + $interesPeriodo) * ($tasaGanancia/100), 2),
+                        'residual' => round(($montoPrestamo + $interesPeriodo) * ($tasaResidual/100), 2),
                         'amortizacion' => $montoPrestamo,
                         'saldo_inicial' => 0,
                     ];
@@ -303,4 +327,154 @@ private function calcularFechaPago($fechaInicio, $numeroCuota, $frecuencia)
 
         return $nombres[$this->frecuencia_pago] ?? $this->frecuencia_pago;
     }
+
+
+
+    /** $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+     * Relación con frecuencias de pago (muchos a muchos)
+     * 
+     */
+    public function frecuenciasPago(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            FrecuenciaPago::class,
+            'tipo_prestamo_frecuencia',
+            'tipo_prestamo_id',
+            'frecuencia_pago_id'
+        )
+        ->withPivot('habilitado', 'orden')
+        ->withTimestamps()
+        ->orderBy('tipo_prestamo_frecuencia.orden');
+    }
+
+    /**
+     * Solo frecuencias habilitadas y activas
+     */
+    public function frecuenciasHabilitadas(): BelongsToMany
+    {
+        return $this->frecuenciasPago()
+                    ->wherePivot('habilitado', 1)
+                    ->where('frecuencias_pago.activo', 1);
+    }
+
+    /**
+     * Scope para tipos activos
+     */
+    public function scopeActivosFrecuencia($query)
+    {
+        return $query->where('activo', 1);
+    }
+
+    /**
+     * Verificar si una frecuencia está habilitada
+     */
+    public function tieneFrecuenciaHabilitada($frecuenciaId): bool
+    {
+        return $this->frecuenciasHabilitadas()
+                    ->where('frecuencias_pago.id', $frecuenciaId)
+                    ->exists();
+    }
+
+    /**
+     * Obtener frecuencias con su estado (habilitado/deshabilitado)
+     */
+    public function getFrecuenciasConEstadoAttribute()
+    {
+        $todasFrecuencias = FrecuenciaPago::activas()->get();
+        $frecuenciasAsignadas = $this->frecuenciasPago->keyBy('id');
+
+        return $todasFrecuencias->map(function($frecuencia) use ($frecuenciasAsignadas) {
+            $pivotData = $frecuenciasAsignadas->get($frecuencia->id);
+            
+            return [
+                'id' => $frecuencia->id,
+                'nombre' => $frecuencia->nombre,
+                'codigo' => $frecuencia->codigo,
+                'factor_anual' => $frecuencia->factor_anual,
+                'dias' => $frecuencia->dias,
+                'meses' => $frecuencia->meses,
+                'descripcion_completa' => $frecuencia->descripcion_completa,
+                'habilitado' => $pivotData ? (bool)$pivotData->pivot->habilitado : false,
+                'orden' => $pivotData ? $pivotData->pivot->orden : 0
+            ];
+        });
+    }
+
+    /**
+     * Contar frecuencias habilitadas
+     */
+    public function getTotalFrecuenciasHabilitadasAttribute()
+    {
+        return $this->frecuenciasHabilitadas()->count();
+    }
+
+    /**
+     * Validar si el tipo de préstamo está configurado completamente
+     */
+    public function estaConfigurado(): bool
+    {
+        return $this->frecuenciasHabilitadas()->count() > 0;
+    }
+
+    /**
+     * Obtener errores de configuración
+     */
+    public function getErroresConfiguracion(): array
+    {
+        $errores = [];
+
+        if ($this->frecuenciasHabilitadas()->count() === 0) {
+            $errores[] = 'No tiene frecuencias de pago habilitadas';
+        }
+
+        if ($this->tasa_anual <= 0) {
+            $errores[] = 'La tasa anual no está configurada';
+        }
+
+        return $errores;
+    }
+
+    /**
+     * Obtener warnings de configuración
+     */
+    public function getWarningsConfiguracion(): array
+    {
+        $warnings = [];
+
+        if ($this->cargo_admin <= 0 && $this->gastos <= 0 && $this->comision <= 0) {
+            $warnings[] = 'No tiene cargos administrativos configurados';
+        }
+
+        if (!$this->descripcion) {
+            $warnings[] = 'No tiene descripción';
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * Obtener badge de estado de configuración
+     */
+    public function getEstadoConfiguracionBadgeAttribute()
+    {
+        if ($this->estaConfigurado()) {
+            return '<span class="badge bg-success"><i class="fas fa-check-circle"></i> Configurado</span>';
+        }
+        
+        return '<span class="badge bg-warning"><i class="fas fa-exclamation-triangle"></i> Incompleto</span>';
+    }
+
+    /**
+     * Obtener resumen de configuración
+     */
+    public function getResumenConfiguracionAttribute()
+    {
+        return [
+            'configurado' => $this->estaConfigurado(),
+            'total_frecuencias' => $this->total_frecuencias_habilitadas,
+            'errores' => $this->getErroresConfiguracion(),
+            'warnings' => $this->getWarningsConfiguracion()
+        ];
+    }
+
 }

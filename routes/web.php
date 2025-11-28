@@ -13,6 +13,10 @@ Route::get('/prueba', function () {
     return view('prueba');
 });
 
+Route::get('/test4-write', function () {
+    return view('test4-write');
+});
+
 Route::get('/',[App\Http\Controllers\AdminController::class, 'index'])->name('admin.index')->middleware('auth');
 
 Auth::routes();
@@ -140,6 +144,48 @@ Route::put('/admin/inversionistas/{id}',
 Route::delete('/admin/inversionistas/{id}', 
            [App\Http\Controllers\InversionistaController::class, 'destroy'])->name('admin.inversionistas.destroy')->middleware('auth');
 
+//=========================================================================================
+// RUTAS MODULO :: Tipo Prestamos ::
+Route::get('/admin/tiposprestamos', 
+           [App\Http\Controllers\TipoPrestamoController::class, 'index'])->name('admin.tiposprestamos.index')->middleware('auth');
+// CRUD Configuraciones Inversionista
+// Crear
+Route::get('/admin/tiposprestamos/create', 
+           [App\Http\Controllers\TipoPrestamoController::class, 'create'])->name('admin.tiposprestamos.create')->middleware('auth');
+Route::post('/admin/tiposprestamos/create', 
+           [App\Http\Controllers\TipoPrestamoController::class, 'store'])->name('admin.tiposprestamos.store')->middleware('auth');
+// Leer
+Route::get('/admin/tiposprestamos/{id}', 
+           [App\Http\Controllers\TipoPrestamoController::class, 'show'])->name('admin.tiposprestamos.show')->middleware('auth');
+// Actualiza
+Route::get('/admin/tiposprestamos/{id}/edit', 
+           [App\Http\Controllers\TipoPrestamoController::class, 'edit'])->name('admin.tiposprestamos.edit')->middleware('auth');
+Route::put('/admin/tiposprestamos/{id}', 
+           [App\Http\Controllers\TipoPrestamoController::class, 'update'])->name('admin.tiposprestamos.update')->middleware('auth');
+// Eliminar
+Route::delete('/admin/tiposprestamos/{id}', 
+           [App\Http\Controllers\TipoPrestamoController::class, 'destroy'])->name('admin.tiposprestamos.destroy')->middleware('auth');
+
+//******************************************************
+// RUTAS SUB-MODULO :: Tipo Prestamos Frecuencias ::
+
+Route::prefix('api')->group(function () {
+    // Tipo Préstamo - Frecuencias
+    Route::get('/admin/tiposprestamos/{id}/frecuencias', [App\Http\Controllers\TipoPrestamoController::class, 'obtenerFrecuencias']);
+    Route::put('/admin/tiposprestamos/{id}/frecuencias', [App\Http\Controllers\TipoPrestamoController::class, 'actualizarFrecuencias']);
+    Route::get('/admin/tiposprestamos/{id}/obtenerFrecuenciasHabilitadas', [App\Http\Controllers\TipoPrestamoController::class, 'obtenerFrecuenciasHabilitadas']);
+});
+
+// Leer
+// Route::get('/admin/frecuenciapago/{id}', 
+//            [App\Http\Controllers\FrecuenciaPagoController::class, 'show'])->name('admin.frecuenciapago.show')->middleware('auth');
+
+// Route::put('/admin/tiposprestamos/{id}', 
+//            [App\Http\Controllers\TipoPrestamoController::class, 'update'])->name('admin.tiposprestamos.update')->middleware('auth');
+
+
+// Route::post('tipo-prestamo/{id}/frecuencias', [TipoPrestamoController::class, 'actualizarFrecuencias'])
+//         ->name('api.tipo-prestamo.actualizar-frecuencias');
 
 //=========================================================================================
 // RUTAS MODULO :: Prestamos ::

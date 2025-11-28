@@ -28,6 +28,8 @@ class DatabaseSeeder extends Seeder
                 InversionistasSeeder::class,
                 CatalogoSeeder::class,
                 TipoPrestamoSeeder::class,
+                FrecuenciasPagoSeeder::class,
+                TipoPrestamoFrecuenciaSeeder::class,
             ]
         );
 

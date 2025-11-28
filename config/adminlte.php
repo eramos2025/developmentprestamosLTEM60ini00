@@ -391,6 +391,16 @@ return [
             ],    
         ],
         [
+            'text' => 'Tipo Prestamo',
+            'icon' => 'fas fa-tasks',
+            'submenu' => [
+                [
+                    'text' => 'Tipos de Prestamos',
+                    'url' => 'admin/tiposprestamos',
+                ],
+            ],    
+        ],
+        [
             'text' => 'Prestamos',
             'icon' => 'fas fa-hand-holding-usd',
             'submenu' => [

@@ -15,12 +15,15 @@ class InversionistasSeeder extends Seeder
     public function run(): void
     {
      $now = Carbon::now();
+     $anio   = $now->year;        // 2025
+     $mes    = $now->month;       // 3
 
         DB::table('inversionistas')->insert([
             [
                 'nro_documento' => '41257894',
                 'nombre' => 'Ricardo',
                 'apellido' => 'Mendoza',
+                'codigo' => sprintf('%04d%02d%03d', $anio, $mes, 1),
                 //'fecha_nacimiento' => '1980-04-18',
                 //'genero' => 'M',
                 'estado_civil' => 'C',
@@ -40,6 +43,7 @@ class InversionistasSeeder extends Seeder
                 'nro_documento' => '72145698',
                 'nombre' => 'Sofía',
                 'apellido' => 'Valdivia',
+                'codigo' => sprintf('%04d%02d%03d', $anio, $mes, 2),
                 //'fecha_nacimiento' => '1987-07-25',
                 //'genero' => 'F',
                 'estado_civil' => 'S',
@@ -59,6 +63,7 @@ class InversionistasSeeder extends Seeder
                 'nro_documento' => '50987412',
                 'nombre' => 'Héctor',
                 'apellido' => 'Lagos',
+                'codigo' => sprintf('%04d%02d%03d', $anio, $mes, 3),
                 //'fecha_nacimiento' => '1975-02-10',
                 //'genero' => 'M',
                 'estado_civil' => 'C',
@@ -78,6 +83,7 @@ class InversionistasSeeder extends Seeder
                 'nro_documento' => '73652148',
                 'nombre' => 'Elena',
                 'apellido' => 'Córdova',
+                'codigo' => sprintf('%04d%02d%03d', $anio, $mes, 4),
                 //'fecha_nacimiento' => '1989-12-03',
                 //'genero' => 'F',
                 'estado_civil' => 'S',
@@ -97,6 +103,7 @@ class InversionistasSeeder extends Seeder
                 'nro_documento' => '45682319',
                 'nombre' => 'Daniel',
                 'apellido' => 'Quispe',
+                'codigo' => sprintf('%04d%02d%03d', $anio, $mes, 5),
                 //'fecha_nacimiento' => '1983-08-20',
                 //'genero' => 'M',
                 'estado_civil' => 'C',

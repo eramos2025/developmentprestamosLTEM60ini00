@@ -36,10 +36,11 @@ class PrestamoController extends Controller
             ->where('flag_activo', 1)
             ->get();
 
-        // Cargar catalogos metodo_calculo
-        $metodo_calculo = Catalogo::where('atributo', 'metodo_calculo')
-            ->where('flag_activo', 1)
-            ->get();
+        // // Cargar catalogos metodo_calculo
+        // $metodo_calculo = Catalogo::where('atributo', 'metodo_calculo')
+        //     ->where('flag_activo', 1)
+        //     ->get();
+        
 
         // Cargar clientes
         $clientes = Cliente::all();
@@ -52,7 +53,7 @@ class PrestamoController extends Controller
 
         // 
         //return view("admin.prestamos.create",compact('clientes','inversionistas'));
-        return view("admin.prestamos.create_prestamo",compact('clientes','inversionistas','tiposPrestamo','frecuencias','metodo_calculo'));
+        return view("admin.prestamos.create_prestamo",compact('clientes','inversionistas','tiposPrestamo','frecuencias')); //,'metodo_calculo'));
     }
 
 
@@ -141,6 +142,8 @@ class PrestamoController extends Controller
             'tipo_prestamo_id' => 'required|exists:tipo_prestamos,id',
             'nro_cuotas' => 'required|integer|min:1',
             'tasa_interes' => 'required|numeric|min:1',
+            'ganancia_inversionista' => 'required|numeric|min:1',
+            'residual' => 'required|numeric|min:1',
             'frecuencia_pago' => 'required|string|in:diario,semanal,quincenal,mensual,bimestral,trimestral,semestral,anual',
             'fecha_prestamo'  => 'required|date', // ← AQUI
         ]);
@@ -156,16 +159,22 @@ class PrestamoController extends Controller
             $nroCuotas = $request->nro_cuotas;
             $frecuenciaPago = $request->frecuencia_pago;
             $tasaInteres = $request->tasa_interes;
+            $tasaGanancia = $request->ganancia_inversionista;
+            $tasaResidual = $request->residual;
             $fechaDesembolso = $request->fecha_prestamo;
 
             $cuotaFija = $tipoPrestamo->calcularCuotaFija($montoPrestamo, $nroCuotas, $metodoTipoPrestamo,$frecuenciaPago, $tasaInteres);
             $totalInteres = $tipoPrestamo->calcularTotalInteres($montoPrestamo, $nroCuotas, $metodoTipoPrestamo, $frecuenciaPago, $tasaInteres);
             $montoTotal = $tipoPrestamo->calcularMontoTotal($montoPrestamo, $nroCuotas, $metodoTipoPrestamo, $frecuenciaPago, $tasaInteres);
-            $tablaAmortizacion = $tipoPrestamo->generarTablaAmortizacion($fechaDesembolso,$montoPrestamo, $nroCuotas,$metodoTipoPrestamo,$frecuenciaPago, $tasaInteres);
+            $gananciaTotal = $tipoPrestamo->calcularGananciaTotal($montoPrestamo, $nroCuotas, $metodoTipoPrestamo, $frecuenciaPago, $tasaInteres,$tasaGanancia);
+            $residualTotal = $tipoPrestamo->calcularResidualTotal($montoPrestamo, $nroCuotas, $metodoTipoPrestamo, $frecuenciaPago, $tasaInteres,$tasaResidual);
+            $tablaAmortizacion = $tipoPrestamo->generarTablaAmortizacion($fechaDesembolso,$montoPrestamo, $nroCuotas,$metodoTipoPrestamo,$frecuenciaPago, $tasaInteres,$tasaGanancia,$tasaResidual);
 
             return response()->json([
                 'cuota_fija' => number_format($cuotaFija, 2),
                 'total_interes' => number_format($totalInteres, 2),
+                //'total_ganancia' => number_format($gananciaTotal, 2),
+                //'total_residual' => number_format($residualTotal, 2),
                 'monto_total' => number_format($montoTotal, 2),
                 'frecuencia' => $metodoTipoPrestamo, //$fechaDesembolso, 
                 'tabla_amortizacion' => $tablaAmortizacion,

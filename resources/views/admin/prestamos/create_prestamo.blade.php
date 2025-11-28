@@ -174,9 +174,9 @@
                                     </div>
                                     <select name="tipo_prestamo_id" id="tipo_prestamo_id" class="form-control" required>
                                         <option value="">Seleccione tipo...</option>
-                                        @foreach($metodo_calculo as $item)
-                                            <option value="{{$item->id_key}}" >
-                                                {{$item->value}} 
+                                        @foreach($tiposPrestamo as $tipo)
+                                            <option value="{{$tipo->id}}" >
+                                                {{$tipo->metodo_calculo}} 
                                             </option>
                                         @endforeach
                                     </select>
@@ -187,6 +187,7 @@
                             </div>
                         </div>
 
+                        {{-- ⭐ FRECUENCIA DE PAGO (Select Dependiente) ⭐ --}}
                         <div class="col-md-3">
                             <div class="form-group">
                                 <label for="frecuencia_pago">Tipo de Periodo <span class="text-danger">*</span></label>
@@ -194,18 +195,16 @@
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-calendar-check"></i></span>
                                     </div>
-                                    <select name="frecuencia_pago" id="frecuencia_pago" class="form-control" required>
-                                        <option value="">Seleccione tipo...</option>
-                                        @foreach($frecuencias as $item)
-                                            <option value="{{$item->value}}" >
-                                                {{$item->value}}
-                                            </option>
-                                        @endforeach
+                                    <select name="frecuencia_pago" id="frecuencia_pago" class="form-control" required disabled>
+                                        <option value="">Seleccione primero un tipo de préstamo</option>
                                     </select>
                                 </div>
                                 @error('frecuencia_pago')
                                     <small class="text-danger">{{ $message }}</small>
                                 @enderror
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle"></i> Las opciones dependen del tipo de préstamo seleccionado
+                                </small>
                             </div>
                         </div>
 
@@ -263,6 +262,7 @@
 
 
                     <div class="row">
+
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label for="observaciones">Observaciones</label>
@@ -290,8 +290,59 @@
                         </div>
 
 
+                        <!-- % Ganancia Inversionista -->
+                        <div class="col-md-2">
+                            <div class="form-group">
+                                <label for="ganancia_inversionista">% Ganancia Inv. <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="number" step="0.01" min="0" 
+                                        class="form-control" name="ganancia_inversionista" 
+                                        id="ganancia_inversionista" placeholder="0.00">
+                                    <div class="input-group-append">
+                                        <span class="input-group-text"><i class="fas fa-percentage"></i></span>
+                                    </div>
+                                </div>
+                                @error('ganancia_inversionista')
+                                    <small class="text-danger">{{ $message }}</small>
+                                @enderror
+                            </div>
+                        </div>
+
+
+                        <!-- % Residual -->
+                        <div class="col-md-2">
+                            <div class="form-group">
+                                <label for="residual">% Residual <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="number" step="0.01" min="0" 
+                                        class="form-control" name="residual" 
+                                        id="residual" placeholder="0.00">
+                                    <div class="input-group-append">
+                                        <span class="input-group-text"><i class="fas fa-percentage"></i></span>
+                                    </div>
+                                </div>
+                                @error('residual')
+                                    <small class="text-danger">{{ $message }}</small>
+                                @enderror
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!--
                         <div class="col-md-4 d-flex align-items-center justify-content-center">
                             <button type="button" id="btn_calcular" class="btn btn-info btn-lg mt-3 mt-md-0">
+                                <i class="fas fa-calculator"></i> Calcular Préstamo
+                            </button>
+                        </div>
+                    -->
+
+                    </div>
+
+
+                    <div class="row mb-3">
+                        <div class="col-md-12 text-center">
+                            <button type="button" id="btn_calcular" class="btn btn-info px-5 py-2" >
                                 <i class="fas fa-calculator"></i> Calcular Préstamo
                             </button>
                         </div>
@@ -376,6 +427,8 @@
                                                         <th class="text-right">Fecha Pago</th>
                                                         <th class="text-right">Saldo Inicial</th>
                                                         <th class="text-right">Interés</th>
+                                                        <th class="text-right">Ganancia Inv.</th>
+                                                        <th class="text-right">Residual</th>
                                                         <th class="text-right">Amortización</th>
                                                         <th class="text-right">Cuota</th>
                                                         <!--<th class="text-right">Saldo Final</th>-->
@@ -392,6 +445,8 @@
                                                     <tr>
                                                         <th colspan="3" class="text-right">TOTALES:</th>
                                                         <th class="text-right" id="total_intereses">S/ 0.00</th>
+                                                        <th class="text-right" id="total_gastos">S/ 0.00</th>
+                                                        <th class="text-right" id="total_residual">S/ 0.00</th>
                                                         <th class="text-right" id="total_amortizaciones">S/ 0.00</th>
                                                         <th class="text-right" id="total_cuotas">S/ 0.00</th>
                                                         <!--<th class="text-right">-</th>-->
@@ -421,10 +476,10 @@
             <div class="card">
                 <div class="card-body">
                     <div class="text-center">
-                        <button type="submit" class="btn btn-primary btn-lg">
+                        <button type="submit" class="btn btn-primary btn-lg disabled">
                             <i class="fas fa-save"></i> Registrar Préstamo
                         </button>
-                        <a href="{{ url('admin/prestamos') }}" class="btn btn-secondary btn-lg">
+                        <a href="{{ url('admin/prestamos') }}" class="btn btn-secondary btn-lg disabled">
                             <i class="fas fa-times"></i> Cancelar
                         </a>
                     </div>
@@ -432,6 +487,7 @@
             </div>
         </div>
     </div>
+
 </form>
 
 @stop
@@ -554,6 +610,17 @@
     .table-responsive::-webkit-scrollbar-thumb:hover {
         background: #555;
     }
+
+    #frecuencia_pago:disabled {
+        background-color: #f4f6f9;
+        cursor: not-allowed;
+        opacity: 0.7;
+    }
+
+    #frecuencia_pago:disabled + .select2-container {
+        pointer-events: none;
+        opacity: 0.7;
+    }
     </style>
 @stop
 
@@ -593,6 +660,9 @@
                 let totalCuotas = 0;
                 let totalIntereses = 0;
                 let totalAmortizaciones = 0;
+                // Nuevos
+                let totalGastos = 0;
+                let totalResidual = 0;
 
                 // Generar filas
                 data.forEach((row, index) => {
@@ -600,6 +670,9 @@
                     totalCuotas += parseFloat(row.cuota || 0);
                     totalIntereses += parseFloat(row.interes || 0);
                     totalAmortizaciones += parseFloat(row.amortizacion || 0);
+                    // Nuevos
+                    totalGastos += parseFloat(row.ganancia || 0);
+                    totalResidual += parseFloat(row.residual || 0);
 
                     // Crear fila
                     const tr = $('<tr></tr>');
@@ -607,6 +680,8 @@
                     tr.append(`<td class="text-right">${row.fecha_pago || '-'}</td>`);
                     tr.append(`<td class="text-right">S/ ${this.formatNumber(row.saldo_inicial || 0)}</td>`);
                     tr.append(`<td class="text-right">S/ ${this.formatNumber(row.interes || 0)}</td>`);
+                    tr.append(`<td class="text-right">S/ ${this.formatNumber(row.ganancia || 0)}</td>`);
+                    tr.append(`<td class="text-right">S/ ${this.formatNumber(row.residual || 0)}</td>`);
                     tr.append(`<td class="text-right">S/ ${this.formatNumber(row.amortizacion || 0)}</td>`);
                     tr.append(`<td class="text-right">S/ ${this.formatNumber(row.cuota || 0)}</td>`);
                     //tr.append(`<td class="text-right">S/ ${this.formatNumber(row.saldo_final || 0)}</td>`);
@@ -618,6 +693,9 @@
                 $('#total_intereses').text('S/ ' + this.formatNumber(totalIntereses));
                 $('#total_amortizaciones').text('S/ ' + this.formatNumber(totalAmortizaciones));
                 $('#total_cuotas').text('S/ ' + this.formatNumber(totalCuotas));
+                //
+                $('#total_gastos').text('S/ ' + this.formatNumber(totalGastos));
+                $('#total_residual').text('S/ ' + this.formatNumber(totalResidual));
             },
 
             /**
@@ -724,6 +802,11 @@
 
                 const observaciones = $('#observaciones').val();
 
+                //Nuevas Variables
+                const ganancia_inversionista = $('#ganancia_inversionista').val();
+                const residual = $('#residual').val();
+
+
                 if (!montoPrestamo || montoPrestamo <= 0) {
                     toastr.warning('Ingrese un monto válido', 'Validación');
                     $('#monto_prestamo').focus();
@@ -745,6 +828,18 @@
                 if (!tasaInteres || tasaInteres <= 0) {
                     toastr.warning('Ingrese una tasa de interés válida', 'Validación');
                     $('#tasa_interes').focus();
+                    return;
+                }
+
+                if (!ganancia_inversionista || ganancia_inversionista <= 0) {
+                    toastr.warning('Ingrese una Ganancia de Inversionista válida', 'Validación');
+                    $('#ganancia_inversionista').focus();
+                    return;
+                }
+
+                if (!residual || residual <= 0) {
+                    toastr.warning('Ingrese un Residual válida', 'Validación');
+                    $('#residual').focus();
                     return;
                 }
 
@@ -771,7 +866,9 @@
                         nro_cuotas: nroCuotas,
                         tasa_interes: tasaInteres,
                         frecuencia_pago: frecuenciaPago,
-                        fecha_prestamo: fechaDesembolso
+                        fecha_prestamo: fechaDesembolso,
+                        ganancia_inversionista: ganancia_inversionista,
+                        residual: residual
                     },
                     success: (response) => this.onSuccess(response),
                     error: (xhr, status, error) => this.onError(xhr, status, error)
@@ -785,6 +882,8 @@
                 // Mostrar resumen
                 $('#display_cuota').text('S/ ' + response.cuota_fija);
                 $('#display_interes').text('S/ ' + response.total_interes);
+                $('#display_ganancia').text('S/ ' + response.ganancia_inversionista);
+                $('#display_residual').text('S/ ' + response.residual);
                 $('#display_total').text('S/ ' + response.monto_total);
                 $('#display_frecuencia').text(response.frecuencia || 'N/A');
                 
@@ -1097,6 +1196,136 @@
             }
         };
         
+
+        // ============================================
+        // MÓDULO: Selects Dependientes
+        // ============================================
+        const DependentSelectsModule = {
+            /**
+             * Cargar frecuencias de pago según tipo de préstamo
+             */
+            cargarFrecuenciasPago: function(tipoPrestamoId) {
+                const $frecuencia = $('#frecuencia_pago');
+                
+                // Limpiar y deshabilitar
+                $frecuencia.html('<option value="">Cargando...</option>')
+                        .prop('disabled', true);
+                
+                if (!tipoPrestamoId) {
+                    $frecuencia.html('<option value="">Seleccione primero un tipo de préstamo</option>');
+                    return;
+                }
+                
+                // Mostrar preloader
+                UIControls.showLoader('Cargando frecuencias de pago...');
+                
+                // Petición AJAX
+                const url = '/api/admin/tiposprestamos/'+ tipoPrestamoId +'/obtenerFrecuenciasHabilitadas';
+                
+                AjaxModule.get(
+                    url,
+                    (response) => this.onSuccessFrecuencias(response),
+                    (xhr, status, error) => this.onErrorFrecuencias(xhr, status, error)
+                );
+            },
+            
+            /**
+             * Callback de éxito al cargar frecuencias
+             */
+            onSuccessFrecuencias: function(response) {
+                const $frecuencia = $('#frecuencia_pago');
+                
+                // Ocultar preloader
+                UIControls.hideLoader();
+                
+                if (!response.success || !response.data || response.data.length === 0) {
+                    $frecuencia.html('<option value="">No hay frecuencias disponibles</option>')
+                            .prop('disabled', true);
+                    
+                    toastr.warning('Este tipo de préstamo no tiene frecuencias habilitadas', 'Advertencia');
+                    return;
+                }
+                
+                // Construir opciones
+                let options = '<option value="">Seleccione tipo...</option>';
+                
+                response.data.forEach((frecuencia) => {
+                    options += '<option value="' + frecuencia.codigo + '" ' +
+                            'data-factor-anual="' + frecuencia.factor_anual + '" ' +
+                            'data-dias="' + (frecuencia.dias || '') + '" ' +
+                            'data-meses="' + (frecuencia.meses || '') + '" ' +
+                            'data-codigo="' + frecuencia.codigo + '">' +
+                            frecuencia.nombre +
+                            '</option>';
+                });
+                
+                // Actualizar select y habilitar
+                $frecuencia.html(options)
+                        .prop('disabled', false);
+                
+                // Reinicializar Select2 si está activo
+                if ($frecuencia.hasClass('select2-hidden-accessible')) {
+                    $frecuencia.select2('destroy').select2({
+                        placeholder: "Seleccione una opción...",
+                        allowClear: true,
+                        width: '100%'
+                    });
+                }
+                
+                // Notificación
+                toastr.success(response.data.length + ' frecuencias disponibles', 'Éxito');
+            },
+            
+            /**
+             * Callback de error al cargar frecuencias
+             */
+            onErrorFrecuencias: function(xhr, status, error) {
+                const $frecuencia = $('#frecuencia_pago');
+                
+                // Ocultar preloader
+                UIControls.hideLoader();
+                
+                $frecuencia.html('<option value="">Error al cargar</option>')
+                        .prop('disabled', true);
+                
+                let errorMsg = 'Error al cargar frecuencias de pago';
+                
+                if (status === 'timeout') {
+                    errorMsg = 'Tiempo de espera excedido. Intente nuevamente.';
+                } else if (xhr.status === 404) {
+                    errorMsg = 'Frecuencias no encontradas';
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                }
+                
+                toastr.error(errorMsg, 'Error');
+                console.error('Error al cargar frecuencias:', error);
+            },
+            
+            /**
+             * Obtener datos de la frecuencia seleccionada
+             */
+            obtenerDatosFrecuencia: function() {
+                const $frecuencia = $('#frecuencia_pago');
+                const $selected = $frecuencia.find(':selected');
+                
+                if (!$frecuencia.val()) {
+                    return null;
+                }
+                
+                return {
+                    id: parseInt($frecuencia.val()),
+                    nombre: $selected.text().trim(),
+                    factorAnual: parseFloat($selected.data('factor-anual')) || 0,
+                    dias: parseInt($selected.data('dias')) || null,
+                    meses: parseInt($selected.data('meses')) || null,
+                    codigo: $selected.data('codigo') || ''
+                };
+            },
+            
+        };
+
+
         // ============================================
         // INICIALIZACIÓN Y EVENT LISTENERS
         // ============================================
@@ -1135,20 +1364,58 @@
             $('#inversionista_id').on('change', function() {
                 InversionistaModule.cargarDatos($(this).val());
             });
+
+            //***************************************************
+            // ⭐ NUEVO: Event: Selección de Tipo de Préstamo ⭐
+            $('#tipo_prestamo_id').on('change', function() {
+                const tipoPrestamoId = $(this).val();
+                
+                // Cargar frecuencias de pago
+                DependentSelectsModule.cargarFrecuenciasPago(tipoPrestamoId);
+                
+                // Ocultar resultados previos
+                CalculoPrestamoModule.ocultarResultados();
+            });
             
+            // ⭐ NUEVO: Event: Cambio en frecuencia de pago ⭐
+            $('#frecuencia_pago').on('change', function() {
+                const frecuenciaData = DependentSelectsModule.obtenerDatosFrecuencia();
+                
+                if (frecuenciaData) {
+                    console.log('Frecuencia seleccionada:', frecuenciaData);
+                    
+                    // Opcional: Calcular número de cuotas si hay plazo
+                    const plazoMeses = parseFloat($('#plazo_meses').val()) || 0;
+                    if (plazoMeses > 0) {
+                        const numeroCuotas = DependentSelectsModule.calcularNumeroCuotas(plazoMeses);
+                        console.log('Número de cuotas:', numeroCuotas);
+                        // Puedes asignar a un campo si existe:
+                        // $('#nro_total_cuotas').val(numeroCuotas);
+                    }
+                }
+                
+                // Ocultar resultados previos
+                CalculoPrestamoModule.ocultarResultados();
+            });            
+
+
+
             // Event: Cambios en campos de cálculo (ocultar resultados)
             $('#monto_prestamo, #nro_total_cuotas').on('input', function() {
                 CalculoPrestamoModule.ocultarResultados();
             });
             
-            $('#tipo_prestamo_id').on('change', function() {
-                CalculoPrestamoModule.ocultarResultados();
-            });
+            //$('#tipo_prestamo_id').on('change', function() {
+            //    CalculoPrestamoModule.ocultarResultados();
+            //});
             
+
+            //************************************************
             // Event: Botón calcular préstamo
             $(document).on('click', '#btn_calcular', function(e) {
                 e.preventDefault();
                 CalculoPrestamoModule.calcular();
+                //Test de Variables
                 //calcularPrestamo();
 
             });
@@ -1174,16 +1441,18 @@
          */
         function calcularPrestamo() {
 
-            CalculoPrestamoModule.calcular();
+        CalculoPrestamoModule.calcular();
 
-        // Mostrar los resultados en el HTML
-/*           
+        // Test mostrar los resultados en el HTML
+           /* 
         let modalidad       = document.getElementById('tipo_prestamo_id').value;
         let frecuencia      = document.getElementById('frecuencia_pago').value;
         let montoPrestado   = document.getElementById('monto_prestamo').value;        
         let tasa            = document.getElementById('tasa_interes').value;
         let desembolso      = document.getElementById('fecha_prestamo').value;        
         let nroCuotas       = document.getElementById('nro_total_cuotas').value;        
+        let ganancia_inversionista = document.getElementById('ganancia_inversionista').value;        
+        let residual        = document.getElementById('residual').value;        
         let observaciones   = document.getElementById('observaciones').value;        
 
             alert(
@@ -1194,10 +1463,12 @@
                 "Tasa de Interes: % " + tasa + "\n" +
                 "Fecha de Desembolso: " + desembolso + "\n" +
                 "Número de Cuotas: " + nroCuotas + "\n" +
+                "Ganancia Inversionista: " + ganancia_inversionista + "\n" +
+                "Residual: " + residual + "\n" +
                 "Observaciones: " + observaciones
             );
-*/
-
+            */
+        
         }
     </script>
     
