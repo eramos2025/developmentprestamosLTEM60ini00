@@ -197,16 +197,19 @@ Route::get('/admin/prestamos/create',
            [App\Http\Controllers\PrestamoController::class, 'create'])->name('admin.prestamos.create')->middleware('auth');
 Route::post('/admin/prestamos/create', 
            [App\Http\Controllers\PrestamoController::class, 'store'])->name('admin.prestamos.store')->middleware('auth');
-//Para el Ajax           
+
+// Crear Calculadora
+Route::get('/admin/prestamos/calculadora', 
+           [App\Http\Controllers\PrestamoController::class, 'createCalculadora'])->name('admin.prestamos.createCalculadora')->middleware('auth');
+//Para el Ajax - obtenerClienete          
 Route::get('/admin/prestamos/clientes/{id}',  
            [App\Http\Controllers\PrestamoController::class, 'obtenerClienete'])->name('admin.prestamos.clientes.obtenerClienete')->middleware('auth');
-
+//Para el Ajax - obtenerInversionista          
 Route::get('/admin/prestamos/inversionistas/{id}',  
            [App\Http\Controllers\PrestamoController::class, 'obtenerInversionista'])->name('admin.prestamos.inversionistas.obtenerInversionista')->middleware('auth');
-
+//Para el Ajax - calculadora Prestamo
 Route::post('/admin/prestamos/calcular', 
            [App\Http\Controllers\PrestamoController::class, 'calcularPrestamo'])->name('admin.prestamos.calcular')->middleware('auth');
-
 
 // Leer
 Route::get('/admin/prestamos/{id}', 

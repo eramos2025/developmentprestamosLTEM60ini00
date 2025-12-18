@@ -412,7 +412,7 @@ return [
         ],
         [
             'text' => 'Calculadora',
-            'url' => 'admin/prestamos/create',
+            'url' => 'admin/prestamos/calculadora',
             'icon' => 'fas fa-calculator',
         ],
     ],

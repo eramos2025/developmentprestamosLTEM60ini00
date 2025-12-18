@@ -31,6 +31,23 @@ class PrestamoController extends Controller
         // Limpiar archivos temporales de intentos anteriores
         session()->forget('temp_files');
 
+        // Cargar clientes
+        $clientes = Cliente::all();
+
+        // Cargar inversionistas
+        $inversionistas = Inversionista::all();
+
+        //
+        //return view("admin.prestamos.create");
+        return view("admin.prestamos.create",compact('clientes','inversionistas'));
+    }
+
+
+    public function createCalculadora()
+    {
+        // Limpiar archivos temporales de intentos anteriores
+        session()->forget('temp_files');
+
         // Cargar catalogos frecuencias
         $frecuencias = Catalogo::where('atributo', 'frecuencia')
             ->where('flag_activo', 1)
